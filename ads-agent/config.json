@@ -1,0 +1,30 @@
+{
+  "_comment": "Hard guardrails for the autonomous Razan ads agent. The code enforces these; the agent cannot override them. Money is in AED (major units).",
+  "graph_version": "v23.0",
+  "ad_account_id": "",
+  "page_id": "",
+  "instagram_user_id": "",
+  "whatsapp_number": "+971502019281",
+  "currency": "AED",
+
+  "max_total_daily_budget": 100,
+  "target_cpl": 30,
+  "kill_cpl": 60,
+  "min_spend_to_judge": 60,
+  "min_leads_to_scale": 3,
+  "scale_step_pct": 20,
+  "min_hours_between_budget_changes": 24,
+  "test_daily_budget": 20,
+  "max_tests_in_learning": 3,
+  "min_budget_increase": 5,
+  "lookback_days": 7,
+
+  "agent_prefix": "[AGENT]",
+  "target_countries": ["AE"],
+  "lead_action_types": [
+    "lead",
+    "onsite_conversion.lead_grouped",
+    "offsite_conversion.fb_pixel_lead",
+    "onsite_conversion.messaging_conversation_started_7d"
+  ]
+}
