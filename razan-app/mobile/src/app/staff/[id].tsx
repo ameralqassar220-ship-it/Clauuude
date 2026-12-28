@@ -1,14 +1,13 @@
 import { Image } from 'expo-image';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { StaffStatus } from '@/components/StaffStatus';
 import { Button, Field, Notice, Screen, Text, open, whatsapp, s } from '@/components/ui';
 import { explain, type DeliveryDetail, type staffApi } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { digitsOnly } from '@/lib/phone';
+import { CameraDenied, getPhoto } from '@/lib/photo';
 import { useStore } from '@/lib/store';
 import { color } from '@/lib/theme';
 
@@ -42,15 +41,11 @@ export default function DeliveryScreen() {
   const takePhoto = async () => {
     setFailure('');
     try {
-      if (Platform.OS !== 'web' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return setFailure(t('cameraDenied'));
-      const shot = await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 0.8 });
-      if (shot.canceled) return;
       // Small enough to send over a weak mobile signal, and still clear.
-      const rendered = await ImageManipulator.manipulate(shot.assets[0].uri).resize({ width: 1280 }).renderAsync();
-      const saved = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.6, base64: true });
-      if (saved.base64) setPhoto({ uri: saved.uri, base64: saved.base64.replace(/^data:[^,]*,/, '') });
-    } catch {
-      setFailure(t('e_other'));
+      const taken = await getPhoto('camera', 1280, 0.6);
+      if (taken) setPhoto(taken);
+    } catch (e) {
+      setFailure(t(e instanceof CameraDenied ? 'cameraDenied' : 'e_other'));
     }
   };
 

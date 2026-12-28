@@ -5,17 +5,18 @@ import { View } from 'react-native';
 import { Button, Choice, Field, Notice, Screen, Text, whatsapp, s } from '@/components/ui';
 import { api, connected, explain } from '@/lib/api';
 import { useCatalogue, variantLabel } from '@/lib/catalogue';
+import { kinds, rowText, specText } from '@/lib/cutting';
 import { useI18n } from '@/lib/i18n';
 import { looksLikePhone } from '@/lib/phone';
 import { useStore, type Details } from '@/lib/store';
 import { emirates, type Emirate } from '@/lib/strings';
 
-type Placed = { ref: string; total: number; phone: string; changed: boolean };
+type Placed = { ref: string; total: number; phone: string; changed: boolean; items: boolean; cut: boolean };
 
 export default function Checkout() {
   const { t, pick, money, lang } = useI18n();
   const { variant } = useCatalogue();
-  const { cart, details, saveDetails, finishOrder } = useStore();
+  const { cart, lists, details, saveDetails, finishOrder } = useStore();
   const [form, setForm] = useState(details);
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<Partial<Record<keyof Details, string>>>({});
@@ -29,7 +30,8 @@ export default function Checkout() {
     return (
       <Screen title={t('placed')}>
         <View><Text>{t('placedText')}</Text><Text kind="hero" selectable>{placed.ref}</Text></View>
-        <View style={s.between}><Text>{t('total')}</Text><Text kind="heading">{money(placed.total)}</Text></View>
+        <View style={s.between}><Text>{t('total')}</Text><Text kind="heading">{placed.items ? money(placed.total) : t('priceSoon')}</Text></View>
+        {placed.items && placed.cut && <Text kind="small" tone="muted">{t('plusCut')}</Text>}
         {placed.changed && <Notice text={t('priceChanged')} />}
         <Text tone="muted">{t('payNote')}</Text>
         <Button label={t('trackOrder')} onPress={() => { router.dismissAll(); router.navigate({ pathname: '/orders', params: { ref: placed.ref, phone: placed.phone } }); }} />
@@ -37,7 +39,7 @@ export default function Checkout() {
       </Screen>
     );
   }
-  if (!cart.length) return <Redirect href="/cart" />;
+  if (!cart.length && !lists.length) return <Redirect href="/cart" />;
 
   const total = cart.reduce((sum, l) => sum + (variant(l.variantId)?.variant.price ?? 0) * l.qty, 0);
   const set = (patch: Partial<Details>) => {
@@ -63,15 +65,16 @@ export default function Checkout() {
         const item = variant(l.variantId);
         return `${l.qty} x ${item ? [pick(item.product.name), variantLabel(item.product, item.variant, pick)].filter(Boolean).join(', ') : l.variantId}${l.note ? ` (${l.note})` : ''}`;
       });
+      for (const list of lists) items.push([`${t('cutTitle')}: ${pick(kinds[list.kind])}, ${specText(list, pick)}`, ...list.rows.map((r) => `- ${rowText(r, pick)}`), list.note].filter(Boolean).join('\n'));
       whatsapp([
-        ...items, `${t('total')}: ${money(total)}`, '', form.name.trim(), form.phone.trim(),
+        ...items, `${t('total')}: ${cart.length ? money(total) : t('priceSoon')}`, '', form.name.trim(), form.phone.trim(),
         delivery ? `${t('deliver')}: ${pick(emirates[form.emirate as Emirate])}, ${form.address.trim()}` : `${t('pickup')}: ${t(form.branch as 'rak' | 'uaq')}`, notes.trim(),
       ].filter((x, i) => x || i === items.length + 1).join('\n'));
       return;
     }
 
     const order = {
-      name: form.name, phone: form.phone, email: form.email, method: form.method, address: form.address, notes, lang, lines: cart,
+      name: form.name, phone: form.phone, email: form.email, method: form.method, address: form.address, notes, lang, lines: cart, lists,
       ...(delivery ? { emirate: form.emirate } : { branch: form.branch }),
     };
     const content = JSON.stringify(order);
@@ -79,7 +82,7 @@ export default function Checkout() {
     setBusy(true);
     try {
       const result = await api.placeOrder({ ...order, id: attempt.current.id });
-      setPlaced({ ...result, phone: form.phone, changed: Math.abs(result.total - total) > 0.05 });
+      setPlaced({ ...result, phone: form.phone, changed: Math.abs(result.total - total) > 0.05, items: cart.length > 0, cut: lists.length > 0 });
       finishOrder({ ref: result.ref, phone: form.phone, total: result.total, date: new Date().toISOString() });
     } catch (e) {
       setFailure(explain(e, t));
@@ -94,7 +97,8 @@ export default function Checkout() {
       footer={
         <>
           {failure ? <Notice tone="red" text={failure} /> : Object.keys(errors).length ? <Notice tone="red" text={t('checkFields')} /> : null}
-          <View style={s.between}><Text>{t('total')}</Text><Text kind="heading">{money(total)}</Text></View>
+          <View style={s.between}><Text>{t('total')}</Text><Text kind="heading">{cart.length ? money(total) : t('priceSoon')}</Text></View>
+          {cart.length > 0 && lists.length > 0 && <Text kind="small" tone="muted">{t('plusCut')}</Text>}
           <Button busy={busy} look={connected ? 'solid' : 'whatsapp'} icon={connected ? undefined : 'logo-whatsapp'} label={t(connected ? 'placeOrder' : 'sendWhatsapp')} onPress={submit} />
         </>
       }

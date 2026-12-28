@@ -6,7 +6,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { CatalogueProvider } from '@/lib/catalogue';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { StoreProvider, useStore } from '@/lib/store';
@@ -24,8 +24,10 @@ function App() {
   }, [ready]);
   if (!ready) return null;
   const direction = rtl ? 'rtl' : 'ltr';
+  // The browser preview also needs `dir` to resolve start and end.
+  const web = Platform.OS === 'web' ? { dir: direction } : {};
   return (
-    <View style={{ flex: 1, direction }}>
+    <View {...web} style={{ flex: 1, direction }}>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, animation: rtl ? 'slide_from_left' : 'slide_from_right', contentStyle: { backgroundColor: color.white, direction } }} />
     </View>

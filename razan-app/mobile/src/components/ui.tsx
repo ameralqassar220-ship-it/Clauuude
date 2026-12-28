@@ -41,7 +41,7 @@ export function Button({ label, onPress, icon, look = 'solid', busy, disabled, s
   const tone = look === 'outline' ? 'navy' : 'white';
   return (
     <Pressable
-      accessibilityRole="button" accessibilityState={{ disabled: Boolean(disabled || busy), busy }} disabled={disabled || busy} onPress={onPress}
+      accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: Boolean(disabled || busy), busy }} disabled={disabled || busy} onPress={onPress}
       style={({ pressed }) => [s.button, s[look], (disabled || busy) && { opacity: 0.5 }, pressed && { opacity: 0.8 }, style]}
     >
       {busy ? <ActivityIndicator color={color[tone]} /> : icon && <Icon name={icon} size={20} tone={tone} />}

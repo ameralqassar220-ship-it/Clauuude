@@ -7,6 +7,8 @@ import { Grid } from '@/components/ProductTile';
 import { Button, Chevron, Icon, Text, whatsapp, s } from '@/components/ui';
 import { categories, useCatalogue, type Product } from '@/lib/catalogue';
 import { useI18n } from '@/lib/i18n';
+import { connected } from '@/lib/api';
+import { useStore } from '@/lib/store';
 import { color } from '@/lib/theme';
 
 const systems = [2284, 3758, 3367, 3514];
@@ -23,9 +25,12 @@ const Arches = () => (
 export default function Home() {
   const { t, lang, setLang } = useI18n();
   const catalogue = useCatalogue();
+  const { orders } = useStore();
   const inset = useSafeAreaInsets();
   const find = (ids: number[]) => ids.map(catalogue.product).filter((p): p is Product => Boolean(p));
   const shop = (category: number) => router.navigate({ pathname: '/shop', params: { category: String(category) } });
+
+  const bought = [...new Set(orders.flatMap((o) => o.cart ?? []).map((l) => catalogue.variant(l.variantId)?.product))].filter((p): p is Product => Boolean(p)).slice(0, 4);
 
   const section = (title: string, category: number, ids: number[]) => (
     <View style={{ gap: 16 }}>
@@ -39,6 +44,15 @@ export default function Home() {
     </View>
   );
 
+  const cutCard = (
+    <View style={{ backgroundColor: color.mist, padding: 20, gap: 12, marginHorizontal: -20 }}>
+      <Text kind="title" accessibilityRole="header">{t('cutTitle')}</Text>
+      <Text>{t('cutCardText')}</Text>
+      <Button icon="cut-outline" label={t('enterSizes')} onPress={() => router.push('/cut')} />
+      <Button look="outline" icon="logo-whatsapp" label={t('sendSizes')} onPress={() => whatsapp()} />
+    </View>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: color.white }}>
       <View style={[s.between, { paddingTop: inset.top + 6, paddingBottom: 8, paddingHorizontal: 20 }]}>
@@ -46,9 +60,16 @@ export default function Home() {
           <Image source={require('@assets/mark.png')} style={{ width: 34, height: 34 }} />
           <Text kind="title">{lang === 'ar' ? 'رزان' : 'Razan'}</Text>
         </View>
+        <View style={[s.row, { gap: 18 }]}>
+        {connected && (
+          <Pressable accessibilityRole="link" hitSlop={6} onPress={() => router.push('/assistant')} style={[s.row, { gap: 6, minHeight: 40 }]}>
+            <Icon name="chatbubble-ellipses-outline" size={20} /><Text kind="strong">{t('assistant')}</Text>
+          </Pressable>
+        )}
         <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} style={{ minHeight: 40, justifyContent: 'center' }}>
           <Text kind="strong">{lang === 'ar' ? 'English' : 'العربية'}</Text>
         </Pressable>
+        </View>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
         <View>
@@ -74,12 +95,9 @@ export default function Home() {
               );
             })}
           </View>
+          {bought.length > 0 && <View style={{ gap: 16 }}><Text kind="title" accessibilityRole="header">{t('boughtBefore')}</Text><Grid products={bought} /></View>}
+          {cutCard}
           {section(t('popular'), 1, systems)}
-          <View style={{ backgroundColor: color.mist, padding: 20, gap: 12, marginHorizontal: -20 }}>
-            <Text kind="heading">{t('sizesTitle')}</Text>
-            <Text>{t('sizesText')}</Text>
-            <Button look="whatsapp" icon="logo-whatsapp" label={t('sendSizes')} onPress={() => whatsapp()} />
-          </View>
           {section(t('cabinets'), 12, cabinets)}
           <View style={{ gap: 14 }}>
             <View style={s.row}><Icon name="car-outline" tone="copperInk" /><Text style={{ flex: 1 }}>{t('delivery')}</Text></View>

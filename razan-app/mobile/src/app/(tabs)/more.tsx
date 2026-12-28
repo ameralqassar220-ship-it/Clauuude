@@ -27,6 +27,7 @@ export default function More() {
       <View>
         <Text kind="heading">{t('contactUs')}</Text>
         <Text kind="small" tone="muted">{t('hours')}</Text>
+        <Row icon="chatbubble-ellipses-outline" label={t('assistant')} onPress={() => router.push('/assistant')} />
         <Row icon="logo-whatsapp" label={t('whatsapp')} detail={'\u200E+971 50 201 9281'} onPress={() => whatsapp()} />
         <Row icon="call-outline" label={t('call')} detail={'\u200E+971 50 201 9281'} onPress={() => open(`tel:${contact.phone}`)} />
         <Row icon="mail-outline" label={t('emailUs')} detail={contact.email} onPress={() => open(`mailto:${contact.email}`)} />

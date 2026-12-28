@@ -34,8 +34,8 @@
       ["expo-localization", { "supportedLocales": ["en", "ar"] }],
       ["expo-splash-screen", { "backgroundColor": "#FFFFFF", "image": "./assets/splash.png", "imageWidth": 160 }],
       ["expo-image-picker", {
-        "cameraPermission": "Razan staff take a photo as proof of delivery.",
-        "photosPermission": false,
+        "cameraPermission": "Photograph your cutting list to fill in its sizes. Razan staff also photograph handed-over orders.",
+        "photosPermission": "Choose a photo of your cutting list to fill in its sizes.",
         "microphonePermission": false
       }]
     ],

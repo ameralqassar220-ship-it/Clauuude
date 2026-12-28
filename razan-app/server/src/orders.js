@@ -1,3 +1,4 @@
+import { describeList, parseLists } from './cutting.js';
 import { ApiError } from './errors.js';
 
 export const OUT_MARKER = '[APP:OUT]';
@@ -33,7 +34,8 @@ export function parseOrder(body, variants) {
   const delivery = body.method === 'delivery';
   if (delivery && !Object.hasOwn(EMIRATES, body.emirate)) throw new ApiError(400, 'invalid', 'emirate');
   if (!delivery && !Object.hasOwn(BRANCHES, body.branch)) throw new ApiError(400, 'invalid', 'branch');
-  if (!Array.isArray(body.lines) || !body.lines.length || body.lines.length > 50) throw new ApiError(400, 'invalid', 'lines');
+  const lists = parseLists(body.lists);
+  if (!Array.isArray(body.lines) || (!body.lines.length && !lists.length) || body.lines.length > 50) throw new ApiError(400, 'invalid', 'lines');
   const lines = body.lines.map((l) => {
     if (!Number.isInteger(l?.qty) || l.qty < 1 || l.qty > 999) throw new ApiError(400, 'invalid', 'lines');
     const variant = variants.get(l.variantId);
@@ -41,7 +43,7 @@ export function parseOrder(body, variants) {
     return { variantId: l.variantId, qty: l.qty, note: text(l.note, 500, 'lines', false) };
   });
   return {
-    id: id.toLowerCase(), phone, email, delivery, lines,
+    id: id.toLowerCase(), phone, email, delivery, lines, lists,
     name: text(body.name, 100, 'name'),
     emirate: delivery ? body.emirate : null,
     branch: delivery ? null : body.branch,
@@ -99,6 +101,7 @@ export async function placeOrder(odoo, order, companyId) {
     [0, 0, { product_id: l.variantId, product_uom_qty: l.qty }],
     ...(l.note ? [[0, 0, { display_type: 'line_note', name: `Customer note: ${l.note}` }]] : []),
   ]);
+  orderLines.push(...order.lists.map((l, i) => [0, 0, { display_type: 'line_note', name: describeList(l, i + 1) }]));
   const orderId = first(
     await odoo('sale.order', 'create', {
       vals_list: [{ partner_id: partnerId, partner_shipping_id: shippingId, company_id: companyId, origin, order_line: orderLines }],
@@ -110,6 +113,7 @@ export async function placeOrder(odoo, order, companyId) {
     ids: [orderId],
     body: [
       'Order from the Razan app.',
+      order.lists.length && 'Includes cut-to-size pieces that still need a price.',
       order.delivery ? `Delivery to ${EMIRATES[order.emirate]}: ${order.address}.` : `Pickup from ${BRANCHES[order.branch]}.`,
       `Contact: ${order.name}, ${order.phone}${order.email ? `, ${order.email}` : ''}.`,
       `App language: ${order.lang === 'ar' ? 'Arabic' : 'English'}.`,

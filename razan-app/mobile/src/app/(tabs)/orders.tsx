@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Timeline } from '@/components/Timeline';
@@ -10,7 +10,7 @@ import { useStore } from '@/lib/store';
 
 export default function Orders() {
   const { t, money, date } = useI18n();
-  const { orders, details, rememberOrder } = useStore();
+  const { orders, details, rememberOrder, orderAgain } = useStore();
   const params = useLocalSearchParams<{ ref?: string; phone?: string }>();
   const [ref, setRef] = useState('');
   const [phone, setPhone] = useState(details.phone);
@@ -51,27 +51,34 @@ export default function Orders() {
       {failure ? <Notice tone="red" text={failure} /> : null}
       {shown && (
         <View style={{ gap: 18 }}>
-          <View style={s.between}><Text kind="title" selectable>{shown.ref}</Text><Text kind="heading">{money(shown.total)}</Text></View>
+          <View style={s.between}><Text kind="title" selectable>{shown.ref}</Text><Text kind="heading">{shown.total ? money(shown.total) : t('priceSoon')}</Text></View>
           <Timeline status={shown.status} />
           {shown.scheduled && !['received', 'cancelled'].includes(shown.status) && <Text>{t('expected')}: {date(shown.scheduled)}</Text>}
           {shown.delivered && <Text>{t('delivered')}: {date(shown.delivered)}</Text>}
           {shown.payUrl && shown.status !== 'cancelled' && <Button label={t('reviewPay')} onPress={() => open(shown.payUrl!)} />}
           <Button look="outline" busy={busy} label={t('refresh')} onPress={() => track(shown.ref, shown.phone)} />
-          <View>
+          {shown.lines.length > 0 && <View>
             <Text kind="heading">{t('items')}</Text>
             {shown.lines.map((l, i) => (
               <View key={i} style={[s.between, s.divided, { paddingVertical: 10 }]}><Text kind="small" style={{ flex: 1 }}>{l.qty} x {l.name}</Text><Text kind="small">{money(l.total)}</Text></View>
             ))}
-          </View>
+          </View>}
         </View>
       )}
       <View>
         <Text kind="heading" accessibilityRole="header">{t('yourOrders')}</Text>
         {orders.length ? orders.map((o) => (
-          <Pressable key={o.ref} accessibilityRole="button" disabled={busy} onPress={() => track(o.ref, o.phone)} style={[s.between, s.divided]}>
+          <View key={o.ref} style={s.divided}>
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => track(o.ref, o.phone)} style={s.between}>
             <View style={{ flex: 1 }}><Text kind="strong">{o.ref}</Text><Text kind="small" tone="muted">{date(o.date)}</Text></View>
-            <Text>{money(o.total)}</Text><Chevron />
+            <Text kind={o.total ? 'body' : 'small'}>{o.total ? money(o.total) : t('priceSoon')}</Text><Chevron />
           </Pressable>
+          {(o.cart?.length || o.lists?.length) ? (
+            <Pressable accessibilityRole="button" onPress={() => { orderAgain(o); router.navigate('/cart'); }} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+              <Text kind="small" style={s.link}>{t('orderAgain')}</Text>
+            </Pressable>
+          ) : null}
+          </View>
         )) : <Text tone="muted">{t('ordersEmpty')}</Text>}
       </View>
       <View style={{ gap: 14 }}>

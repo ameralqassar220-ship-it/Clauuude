@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { isJpeg, parseChat } from './ai.js';
 import { ApiError } from './errors.js';
 import { serviceClient, staffClient, staffLogin, staffLogout, tokenBox } from './odoo.js';
 import { parseOrder, placeOrder, trackOrder } from './orders.js';
@@ -35,13 +36,20 @@ function rateLimiter() {
   };
 }
 
-export function createApp(config, catalogue) {
+export function createApp(config, catalogue, ai = null) {
   const { companyId, url } = config;
   const odoo = serviceClient(config);
   const box = tokenBox(config.sessionSecret);
   const limit = rateLimiter();
   const placing = new Map();
   const MIN = 60_000;
+
+  // AI requests cost money, so besides the per-visitor limits there is a cap for the whole day.
+  const allowAi = (req, kind, max) => {
+    if (!ai) throw new ApiError(503, 'ai_off');
+    limit(`${kind}:${ip(req)}`, max, 10 * MIN);
+    limit('ai:everyone', config.aiDailyLimit ?? 200, 24 * 60 * MIN);
+  };
 
   const ip = (req) => {
     // The hosting proxy appends the real address last; anything before it can be forged.
@@ -62,7 +70,7 @@ export function createApp(config, catalogue) {
   };
 
   const routes = [
-    ['GET', /^\/health$/, async () => ({ ok: true, orders: Boolean(config.apiKey), catalogue: catalogue.get().syncedAt })],
+    ['GET', /^\/health$/, async () => ({ ok: true, orders: Boolean(config.apiKey), ai: Boolean(ai), catalogue: catalogue.get().syncedAt })],
     ['GET', /^\/v1\/catalogue$/, async () => catalogue.get()],
     ['POST', /^\/v1\/orders$/, async ({ req }) => {
       limit(`order:${ip(req)}`, 10, 10 * MIN);
@@ -77,6 +85,16 @@ export function createApp(config, catalogue) {
     ['POST', /^\/v1\/orders\/track$/, async ({ req }) => {
       limit(`track:${ip(req)}`, 30, 10 * MIN);
       return trackOrder(odoo, await readJson(req, 4 * KB), companyId, url);
+    }],
+    ['POST', /^\/v1\/scan$/, async ({ req }) => {
+      allowAi(req, 'scan', 15);
+      const { photo, lang } = await readJson(req, 7 * KB * KB);
+      if (!isJpeg(photo)) throw new ApiError(400, 'invalid', 'photo');
+      return ai.readList(photo, lang === 'ar' ? 'ar' : 'en');
+    }],
+    ['POST', /^\/v1\/assistant$/, async ({ req }) => {
+      allowAi(req, 'chat', 30);
+      return ai.answer(parseChat(await readJson(req, 128 * KB)), catalogue.get().products);
     }],
     ['POST', /^\/v1\/staff\/login$/, async ({ req }) => {
       const { login, password } = await readJson(req, 4 * KB);

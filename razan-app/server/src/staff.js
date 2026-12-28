@@ -1,4 +1,5 @@
 import { ApiError } from './errors.js';
+import { isJpeg } from './ai.js';
 import { iso, outForDelivery, OUT_MARKER } from './orders.js';
 
 const DONE_MARKER = '[APP:DELIVERED]';
@@ -92,7 +93,7 @@ export async function startDelivery(odoo, id, companyId) {
 export async function completeDelivery(odoo, id, { receivedBy, photo }, companyId) {
   const receiver = typeof receivedBy === 'string' ? receivedBy.trim() : '';
   if (!receiver || receiver.length > 100) throw new ApiError(400, 'invalid', 'receivedBy');
-  if (photo != null && (typeof photo !== 'string' || !photo.startsWith('/9j/') || !/^[A-Za-z0-9+/]+=*$/.test(photo))) {
+  if (photo != null && !isJpeg(photo)) {
     throw new ApiError(400, 'invalid', 'photo');
   }
 
