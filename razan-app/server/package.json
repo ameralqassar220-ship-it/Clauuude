@@ -1,0 +1,13 @@
+{
+  "name": "razan-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/index.js",
+    "demo": "node test/demo.js",
+    "sync": "node src/sync-catalogue.js",
+    "test": "node --test test/*.test.js"
+  }
+}

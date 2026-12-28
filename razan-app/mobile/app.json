@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Razan",
+    "slug": "razan",
+    "scheme": "razan",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.razanuae.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "android": {
+      "package": "com.razanuae.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#12283F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"]
+    },
+    "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-router",
+      "expo-image",
+      "expo-font",
+      "expo-status-bar",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      ["expo-localization", { "supportedLocales": ["en", "ar"] }],
+      ["expo-splash-screen", { "backgroundColor": "#FFFFFF", "image": "./assets/splash.png", "imageWidth": 160 }],
+      ["expo-image-picker", {
+        "cameraPermission": "Razan staff take a photo as proof of delivery.",
+        "photosPermission": false,
+        "microphonePermission": false
+      }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}
